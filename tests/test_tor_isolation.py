@@ -24,7 +24,8 @@ def test_torrc_has_circuit_isolation_flags() -> None:
 
 def test_compose_tor_egress_and_agent_internal_only() -> None:
     dc = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
-    assert "tor-egress" in dc, "tor service needs tor-egress network to bootstrap"
+    networks_sec = re.search(r"(?ms)^networks:\n(.*?)(?=^\S)", dc)
+    assert networks_sec and "tor-egress:" in networks_sec.group(1), "tor-egress must be defined under top-level networks:"
     metrics_block = re.search(r"(?ms)^  metrics-net:\n((?:    [^\n]+\n)*)", dc)
     if metrics_block:
         assert "internal: true" in metrics_block.group(0), "metrics-net must be internal: true"

@@ -26,6 +26,10 @@ networks:
     internal: true
     driver: bridge
 
+  tor-egress:
+    driver: bridge
+    internal: false
+
 volumes:
   tor-data:
   agent-data:
@@ -175,6 +179,3 @@ services:
       - prometheus
     security_opt:
       - no-new-privileges:true
-  tor-egress:
-    driver: bridge
-    internal: false
