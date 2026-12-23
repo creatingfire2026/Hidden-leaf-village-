@@ -23,6 +23,7 @@ networks:
     driver: bridge
     internal: true          # no direct egress — all traffic via Tor
   metrics-net:
+    internal: true
     driver: bridge
 
 volumes:
@@ -40,6 +41,7 @@ services:
     restart: unless-stopped
     networks:
       - tor-internal
+      - tor-egress
     volumes:
       - tor-data:/var/lib/tor
       - ./torrc:/etc/tor/torrc:ro
@@ -173,3 +175,6 @@ services:
       - prometheus
     security_opt:
       - no-new-privileges:true
+  tor-egress:
+    driver: bridge
+    internal: false

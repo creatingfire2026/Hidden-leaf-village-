@@ -32,6 +32,17 @@ from pathlib import Path
 from typing import Any
 
 import aiohttp
+
+def _make_tor_client_session(*args, **kwargs):
+    """Fail-closed Tor SOCKS5h session (DNS + TCP forced through Tor; closes F29)."""
+    import os
+    from aiohttp_socks import ProxyConnector
+    proxy_url = os.environ.get("TOR_SOCKS_PROXY", "socks5h://tor:9050").strip()
+    if not proxy_url.startswith("socks5h://"):
+        raise ValueError(f"TOR_SOCKS_PROXY must use socks5h:// to prevent DNS leaks, got {proxy_url!r}")
+    kwargs.setdefault("connector", ProxyConnector.from_url(proxy_url))
+    return aiohttp.ClientSession(*args, **kwargs)
+
 from aiohttp import web
 from aiohttp_socks import ProxyConnector
 from prometheus_client import (
@@ -212,8 +223,8 @@ async def ask_claude(prompt: str) -> str:
         "messages": [{"role": "user", "content": prompt}],
     }
     try:
-        # Claude API is reached directly (not through Tor — configure as needed)
-        async with aiohttp.ClientSession() as session:
+        # Claude API is reached directly (routed through Tor socks5h (F29) — configure as needed)
+        async with _make_tor_client_session() as session:
             async with session.post(
                 "https://api.anthropic.com/v1/messages",
                 headers=headers,
